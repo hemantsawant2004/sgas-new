@@ -1,10 +1,6 @@
-import { useMyGuideProfile } from "./hooks/useGuide";
 import { useGuideProjects } from "../projects/hooks/useProjects";
-import { useAppSelector } from "../../app/hooks";
 
 export default function GuideDashboard() {
-  const username = useAppSelector((state) => state.auth.user?.username);
-  const { data: profile } = useMyGuideProfile(username);
   const { data: projects = [] } = useGuideProjects();
 
   return (

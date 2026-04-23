@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useStudentGuides } from "../hooks/useStudentGuides";
+import { BackButton } from "../../../Components/formcomponents/BackButtonComponent";
 
 export default function StudentGuidesPage() {
   const { data: guides = [], isLoading, isError } = useStudentGuides();
@@ -28,11 +29,10 @@ export default function StudentGuidesPage() {
   return (
     <section className="space-y-8">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-sm uppercase tracking-[0.3em] text-slate-400">Student</p>
-          <h1 className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
-            Browse available guides
-          </h1>
+        <div className="flex gap-6">
+          <BackButton/>
+          <p className="text-sm uppercase tracking-[0.3em] text-slate-400">Guides</p>
+        
         </div>
         <input
           value={search}

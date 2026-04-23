@@ -6,9 +6,11 @@ import {
   deleteProjectService,
   getActiveGuidesService,
   getAdminOverviewService,
+  getProjectByCodeService,
   getStudentsService,
   getGuideProjectsService,
   manuallyAssignGuideToProjectService,
+  populateMissingProjectCodesService,
 } from "./project.service";
 
 export const submitProjectController = async (
@@ -99,6 +101,19 @@ export const getAdminOverviewController = async (_req: Request, res: Response) =
   }
 };
 
+export const getProjectByCodeController = async (req: Request, res: Response) => {
+  try {
+    const projectCode = typeof req.params.projectCode === "string" ? req.params.projectCode : req.params.projectCode[0];
+    const project = await getProjectByCodeService(projectCode);
+    res.json({ success: true, data: project });
+  } catch (error: any) {
+    res.status(error.message?.includes("not found") ? 404 : 400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 export const manuallyAssignGuideToProjectController = async (
   req: Request,
   res: Response
@@ -138,6 +153,28 @@ export const deleteProjectController = async (req: Request, res: Response) => {
       error.message?.includes("not found") ? 404 : error.message?.includes("allowed") || error.message?.includes("only projects assigned") ? 403 : 400;
 
     res.status(status).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+export const populateMissingProjectCodesController = async (
+  req: Request,
+  res: Response
+) => {
+  try {
+    // This endpoint populates project codes for existing projects that don't have them
+    // Admin only - should be called once to fix historical data
+    const result = await populateMissingProjectCodesService();
+    
+    res.json({
+      success: true,
+      message: "Project codes populated successfully.",
+      data: result,
+    });
+  } catch (error: any) {
+    res.status(500).json({
       success: false,
       message: error.message,
     });

@@ -8,6 +8,7 @@ class Project extends sequelize_1.Model {
 exports.Project = Project;
 Project.init({
     id: { type: sequelize_1.DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+    projectCode: { type: sequelize_1.DataTypes.STRING, allowNull: true, unique: true },
     title: { type: sequelize_1.DataTypes.STRING, allowNull: false },
     description: { type: sequelize_1.DataTypes.TEXT, allowNull: false },
     technology: { type: sequelize_1.DataTypes.STRING, allowNull: false },

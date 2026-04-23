@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteProjectController = exports.manuallyAssignGuideToProjectController = exports.getAdminOverviewController = exports.getMyProjectsController = exports.getGuideProjectsController = exports.getStudentsController = exports.getActiveGuidesController = exports.submitProjectController = void 0;
+exports.populateMissingProjectCodesController = exports.deleteProjectController = exports.manuallyAssignGuideToProjectController = exports.getProjectByCodeController = exports.getAdminOverviewController = exports.getMyProjectsController = exports.getGuideProjectsController = exports.getStudentsController = exports.getActiveGuidesController = exports.submitProjectController = void 0;
 const project_dto_1 = require("./project.dto");
 const project_service_1 = require("./project.service");
 const project_service_2 = require("./project.service");
@@ -78,6 +78,20 @@ const getAdminOverviewController = async (_req, res) => {
     }
 };
 exports.getAdminOverviewController = getAdminOverviewController;
+const getProjectByCodeController = async (req, res) => {
+    try {
+        const projectCode = typeof req.params.projectCode === "string" ? req.params.projectCode : req.params.projectCode[0];
+        const project = await (0, project_service_2.getProjectByCodeService)(projectCode);
+        res.json({ success: true, data: project });
+    }
+    catch (error) {
+        res.status(error.message?.includes("not found") ? 404 : 400).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+exports.getProjectByCodeController = getProjectByCodeController;
 const manuallyAssignGuideToProjectController = async (req, res) => {
     try {
         const projectId = Number(req.params.projectId);
@@ -116,3 +130,22 @@ const deleteProjectController = async (req, res) => {
     }
 };
 exports.deleteProjectController = deleteProjectController;
+const populateMissingProjectCodesController = async (req, res) => {
+    try {
+        // This endpoint populates project codes for existing projects that don't have them
+        // Admin only - should be called once to fix historical data
+        const result = await (0, project_service_2.populateMissingProjectCodesService)();
+        res.json({
+            success: true,
+            message: "Project codes populated successfully.",
+            data: result,
+        });
+    }
+    catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message,
+        });
+    }
+};
+exports.populateMissingProjectCodesController = populateMissingProjectCodesController;

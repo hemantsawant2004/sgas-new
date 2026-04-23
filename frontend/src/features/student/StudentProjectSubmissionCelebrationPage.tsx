@@ -52,6 +52,14 @@ export default function StudentProjectSubmissionCelebrationPage() {
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600 dark:text-slate-300">
             Your project <span className="font-semibold text-slate-900 dark:text-white">{submittedProject.title}</span> has been submitted successfully.
+            {submittedProject.projectCode ? (
+              <>
+                {" "}Your project code is{" "}<br/>
+                <span className="font-semibold text-amber-700 dark:text-amber-400">
+                  {submittedProject.projectCode}
+                </span>.
+              </>
+            ) : null}
             The currently assigned guide is{" "}
             <span className="font-semibold text-emerald-700 dark:text-emerald-400">
               {assignedGuideName}
@@ -64,8 +72,12 @@ export default function StudentProjectSubmissionCelebrationPage() {
             </div>
           ) : null}
 
-          <div className="mt-8 grid gap-4 text-left md:grid-cols-3">
+          <div className="mt-8 grid gap-4 text-left md:grid-cols-2 xl:grid-cols-4">
             <SummaryCard label="Project" value={submittedProject.title} />
+            <SummaryCard
+              label="Project Code"
+              value={submittedProject.projectCode || "Will be generated shortly"}
+            />
             <SummaryCard label="Technology" value={submittedProject.technology} />
             <SummaryCard label="Assigned Guide" value={assignedGuideName} />
           </div>
@@ -77,7 +89,7 @@ export default function StudentProjectSubmissionCelebrationPage() {
               onClick={() => (window.location.href = "/student/projects")}
               className="rounded-2xl bg-emerald-500 px-5 py-3 font-medium text-white transition hover:bg-emerald-400"
             >
-              View my projects
+              View my project
             </button>
           </div>
         </div>

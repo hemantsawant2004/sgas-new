@@ -2,6 +2,7 @@ import { Guide } from "./Guide/guide.model";
 import { User } from "./user/user.models";
 import { Project } from "./projects/project.model";
 import { ProjectMember } from "./projects/projectMember.model";
+import { ProgressReport } from "./progressReport/progressReport.model";
 
 // Student created project
 User.hasMany(Project, { foreignKey: "studentId" });
@@ -31,4 +32,34 @@ User.belongsToMany(Project, {
   through: ProjectMember,
   foreignKey: "studentId",
   as: "joinedProjects",
+});
+
+Project.hasMany(ProgressReport, {
+  foreignKey: "projectId",
+  as: "progressReports",
+});
+
+ProgressReport.belongsTo(Project, {
+  foreignKey: "projectId",
+  as: "project",
+});
+
+User.hasMany(ProgressReport, {
+  foreignKey: "studentId",
+  as: "submittedProgressReports",
+});
+
+ProgressReport.belongsTo(User, {
+  foreignKey: "studentId",
+  as: "student",
+});
+
+Guide.hasMany(ProgressReport, {
+  foreignKey: "guideId",
+  as: "progressReportsToReview",
+});
+
+ProgressReport.belongsTo(Guide, {
+  foreignKey: "guideId",
+  as: "guide",
 });

@@ -1,9 +1,12 @@
 import { useGuideProjects } from "../../projects/hooks/useProjects";
 import { useDeleteProject } from "../../admin/hooks/useAdminOverview";
+import { useNavigate } from "react-router-dom";
+import { BackButton } from "../../../Components/formcomponents/BackButtonComponent";
 
 export default function GuideAllocatedProjectsPage() {
   const { data: projects = [], isLoading, isError } = useGuideProjects();
   const { mutate: deleteProject, isPending: isDeleting } = useDeleteProject();
+  const navigate = useNavigate();
 
   if (isLoading) {
     return <div className="py-20 text-center text-sm font-medium text-slate-500 animate-pulse">Loading allocated projects...</div>;
@@ -17,9 +20,10 @@ export default function GuideAllocatedProjectsPage() {
     <section className="space-y-6">
       {/* Header Area */}
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+       
+        <div className="flex gap-6">
+           <BackButton/>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Allocated Projects</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Total of {projects.length} projects under your guidance</p>
         </div>
       </div>
 
@@ -40,7 +44,10 @@ export default function GuideAllocatedProjectsPage() {
                 {projects.map((project) => (
                   <tr 
                     key={project.id} 
-                    className="group transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/30"
+                    onClick={() =>
+                      navigate(`/guide/allocatedprojects/${project.id}/progress-reports`)
+                    }
+                    className="group cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/30"
                   >
                     {/* Project & Description */}
                     <td className="px-6 py-5 align-top">
@@ -51,6 +58,7 @@ export default function GuideAllocatedProjectsPage() {
                         <span className="line-clamp-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
                           {project.description}
                         </span>
+                        
                       </div>
                     </td>
 
@@ -93,7 +101,10 @@ export default function GuideAllocatedProjectsPage() {
                       <button
                         type="button"
                         disabled={isDeleting}
-                        onClick={() => deleteProject(project.id)}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          deleteProject(project.id);
+                        }}
                         className="rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30"
                       >
                         {isDeleting ? "Deleting..." : "Delete"}

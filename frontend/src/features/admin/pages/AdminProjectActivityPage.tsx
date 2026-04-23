@@ -2,14 +2,13 @@ import { useMemo, useState } from "react";
 import {
   useAdminOverview,
   useDeleteProject,
-  useManualProjectGuideAssignment,
 } from "../hooks/useAdminOverview";
+import { getAbsoluteUploadUrl } from "../../progressReports/services/progressReports.service";
+import { FaTrash } from "react-icons/fa";
 
 export default function AdminProjectActivityPage() {
   const { data, isLoading, isError } = useAdminOverview();
   const [search, setSearch] = useState("");
-  const [selectedGuides, setSelectedGuides] = useState<Record<number, string>>({});
-  const { mutate: assignGuide, isPending: isAssigning } = useManualProjectGuideAssignment();
   const { mutate: deleteProject, isPending: isDeleting } = useDeleteProject();
 
   const filteredProjects = useMemo(() => {
@@ -23,16 +22,11 @@ export default function AdminProjectActivityPage() {
         project.preferredGuide?.fullname ||
         "";
 
-      return `${project.title} ${creator} ${guide} ${project.technology}`
+      return `${project.title} ${project.projectCode || ""} ${creator} ${guide} ${project.technology}`
         .toLowerCase()
         .includes(search.toLowerCase());
     });
   }, [data?.projects, search]);
-
-  const activeGuides = useMemo(
-    () => (data?.guideActivity ?? []).filter((guide) => guide.isActive),
-    [data?.guideActivity]
-  );
 
   if (isLoading) {
     return <div className="py-16 text-center text-slate-500">Loading project activity...</div>;
@@ -47,9 +41,7 @@ export default function AdminProjectActivityPage() {
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm uppercase tracking-[0.3em] text-slate-400">Admin</p>
-          <h1 className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
-            Project activity
-          </h1>
+          
         </div>
         <input
           value={search}
@@ -101,28 +93,29 @@ export default function AdminProjectActivityPage() {
                 <th className="px-5 py-4 text-left font-medium text-slate-500">Project</th>
                 <th className="px-5 py-4 text-left font-medium text-slate-500">Technology</th>
                 <th className="px-5 py-4 text-left font-medium text-slate-500">Student Team</th>
-                <th className="px-5 py-4 text-left font-medium text-slate-500">Preferred Guide</th>
                 <th className="px-5 py-4 text-left font-medium text-slate-500">Allocated Guide</th>
-                <th className="px-5 py-4 text-left font-medium text-slate-500">Pending action</th>
+                <th className="px-5 py-4 text-left font-medium text-slate-500">Progress Status</th>
+                <th className="px-5 py-4 text-left font-medium text-slate-500">Final PDF</th>
                 <th className="px-5 py-4 text-left font-medium text-slate-500">Delete</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {filteredProjects.map((project) => {
-                const isPending = !(project as any).guideId && !project.assignedGuide;
-                const selectedGuideId =
-                  selectedGuides[project.id] ??
-                  String((project as any).guideId ?? project.assignedGuide?.id ?? project.preferredGuide?.id ?? "");
+                const progressStatus = (project as any).progressStatus;
 
                 return (
                 <tr key={project.id}>
                   <td className="px-5 py-4 align-top">
-                    <p className="font-medium text-slate-800 dark:text-white">{project.title}</p>
-                    {/* <p className="mt-1 text-xs text-slate-500">{project.technology}</p> */}
+                   
+                    <p className="mt-1 text-xs font-bold text-slate-800 dark:text-white">
+                     {project.projectCode || "-"}
+                    </p>
                   </td>
+                  
                   <td className="px-5 py-4 align-top">
-                     <p className="mt-1 text-xs text-slate-100">{project.technology}</p>
+                     <p className="mt-1 text-xs text-slate-900 dark:text-white">{project.technology}</p>
                   </td>
+
                   <td className="px-5 py-4 align-top">
                     <p className="font-medium text-slate-800 dark:text-white">
                       {project.creator?.given_name || project.creator?.username || "-"}
@@ -136,9 +129,7 @@ export default function AdminProjectActivityPage() {
                         : "No extra members"}
                     </p> */}
                   </td>
-                  <td className="px-5 py-4 align-top text-slate-600 dark:text-slate-500">
-                    {project.preferredGuide?.fullName || project.preferredGuide?.fullname || "-"}
-                  </td>
+                
                   <td className="px-5 py-4 align-top">
                     <span className="rounded-full px-3 py-1 text-xs font-medium text-black dark:text-white">
                       {project.assignedGuide?.fullName ||
@@ -151,7 +142,47 @@ export default function AdminProjectActivityPage() {
                       </p>
                     ) : null}
                   </td>
+
                   <td className="px-5 py-4 align-top">
+                    <div className="min-w-[170px]">
+                      {/* <p className="font-medium text-slate-800 dark:text-white">
+                        {progressStatus?.completedPhaseCount ?? 0}/{progressStatus?.totalPhases ?? 5} phases completed
+                      </p> */}
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {progressStatus?.hasAnySubmission
+                          ? `phase: ${progressStatus.latestSubmittedPhase}`
+                          : "No progress submitted yet"}
+                      </p>
+                      <p
+                        className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                          progressStatus?.isFullyCompleted
+                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                            : " text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+                        }`}
+                      >
+                        {progressStatus?.isFullyCompleted ? "Completed" : "In progress"}
+                      </p>
+                    </div>
+                  </td>
+                  
+                  <td className="px-5 py-4 align-top">
+                    {progressStatus?.isFullyCompleted && progressStatus.finalReport?.documentUrl ? (
+                      <a
+                        href={getAbsoluteUploadUrl(progressStatus.finalReport.documentUrl)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex rounded-2xl border border-blue-200 px-4 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                      >
+                        {progressStatus.finalReport.documentName}
+                      </a>
+                    ) : (
+                      <span className="text-xs text-slate-500 dark:text-slate-400">
+                        In Progress
+                      </span>
+                    )}
+                  </td>
+
+                  {/* <td className="px-5 py-4 align-top">
                     {isPending ? (
                       <div className="flex min-w-[240px] flex-col gap-2">
                         <select
@@ -190,15 +221,16 @@ export default function AdminProjectActivityPage() {
                         Already allocated
                       </span>
                     )}
-                  </td>
+                  </td> */}
+
                   <td className="px-5 py-4 align-top">
                     <button
                       type="button"
                       disabled={isDeleting}
                       onClick={() => deleteProject(project.id)}
-                      className="rounded-2xl border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30"
-                    >
-                      {isDeleting ? "Deleting..." : "Delete"}
+                      className="px-4 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30"
+                    ><FaTrash/>
+                    
                     </button>
                   </td>
                 </tr>

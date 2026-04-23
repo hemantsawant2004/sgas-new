@@ -23,7 +23,7 @@ export default function StudentProjectSubmissionPage() {
   return (
     <section className="space-y-8">
       <div>
-        <p className="text-sm uppercase tracking-[0.3em] text-slate-400">Student</p>
+        <p className="text-sm uppercase tracking-[0.3em] text-slate-400">Submit</p>
         <h1 className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
           Submit a project
         </h1>

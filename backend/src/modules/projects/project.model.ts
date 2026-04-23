@@ -3,6 +3,7 @@ import { sequelize } from "../../config/database";
 
 interface ProjectAttributes {
   id: number;
+  projectCode: string | null;
   title: string;
   description: string;
   technology: string;
@@ -12,13 +13,14 @@ interface ProjectAttributes {
 }
 
 interface ProjectCreationAttributes
-  extends Optional<ProjectAttributes, "id" | "preferredGuideId"> {}
+  extends Optional<ProjectAttributes, "id" | "projectCode" | "preferredGuideId"> {}
 
 export class Project
   extends Model<ProjectAttributes, ProjectCreationAttributes>
   implements ProjectAttributes
 {
   public id!: number;
+  public projectCode!: string | null;
   public title!: string;
   public description!: string;
   public technology!: string;
@@ -30,6 +32,7 @@ export class Project
 Project.init(
   {
     id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+    projectCode: { type: DataTypes.STRING, allowNull: true, unique: true },
     title: { type: DataTypes.STRING, allowNull: false },
     description: { type: DataTypes.TEXT, allowNull: false },
     technology: { type: DataTypes.STRING, allowNull: false },

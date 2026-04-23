@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useDeleteStudent, useStudents, useUpdateStudent } from "../hooks/useStudents";
-import { FaDeleteLeft, FaTrash } from "react-icons/fa6";
-import { FaRemoveFormat, FaTrashAlt } from "react-icons/fa";
+import { FaTrashAlt } from "react-icons/fa";
 
 export default function StudentsPage() {
   const { data: students = [], isLoading, isError } = useStudents();
@@ -10,7 +9,6 @@ export default function StudentsPage() {
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [username, setUsername] = useState("");
-  const [givenName, setGivenName] = useState("");
 
   const filteredStudents = useMemo(
     () =>
@@ -92,7 +90,7 @@ export default function StudentsPage() {
                             onClick={() => {
                               updateStudent({
                                 id: student.id,
-                                payload: { username, given_name: givenName || null },
+                                payload: { username, given_name: null },
                               });
                               setEditingId(null);
                             }}

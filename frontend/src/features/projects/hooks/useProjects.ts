@@ -5,6 +5,7 @@ import {
   fetchProjectGuides,
   fetchSelectableStudents,
   submitProject,
+  trackProjectByCode,
   type CreateProjectPayload,
 } from "../services/projects.service";
 
@@ -45,5 +46,13 @@ export function useGuideProjects() {
   return useQuery({
     queryKey: ["guide-projects"],
     queryFn: fetchGuideProjects,
+  });
+}
+
+export function useTrackProject(projectCode: string | undefined) {
+  return useQuery({
+    queryKey: ["track-project", projectCode],
+    queryFn: () => trackProjectByCode(projectCode!),
+    enabled: !!projectCode,
   });
 }

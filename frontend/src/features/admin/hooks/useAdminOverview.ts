@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../app/config/axios.config";
 import {
   fetchAdminOverview,
+  fetchProjectByCode,
   manuallyAssignGuideToProject,
 } from "../services/adminOverview.service";
 
@@ -41,5 +42,11 @@ export function useDeleteProject() {
       queryClient.invalidateQueries({ queryKey: ["guide-projects"] });
       queryClient.invalidateQueries({ queryKey: ["student-projects"] });
     },
+  });
+}
+
+export function useTrackProjectByCode() {
+  return useMutation({
+    mutationFn: (projectCode: string) => fetchProjectByCode(projectCode),
   });
 }

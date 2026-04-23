@@ -1,12 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.autoAssignGuideToProject = exports.manuallyAssignGuideToProjectService = exports.deleteProjectService = exports.getAdminOverviewService = exports.getMyProjectsService = exports.getGuideProjectsService = exports.getStudentsService = exports.getActiveGuidesService = exports.createProjectService = void 0;
+exports.populateMissingProjectCodesService = exports.autoAssignGuideToProject = exports.manuallyAssignGuideToProjectService = exports.deleteProjectService = exports.getAdminOverviewService = exports.getProjectByCodeService = exports.getMyProjectsService = exports.getGuideProjectsService = exports.getStudentsService = exports.getActiveGuidesService = exports.createProjectService = void 0;
 const project_model_1 = require("./project.model");
 const projectMember_model_1 = require("./projectMember.model");
 const user_models_1 = require("../user/user.models");
 const guide_model_1 = require("../Guide/guide.model");
 const guide_service_1 = require("../Guide/guide.service");
 const database_1 = require("../../config/database");
+const progressReport_model_1 = require("../progressReport/progressReport.model");
 const NORMALIZE_CLASS_DIVISION = true;
 const PROJECT_ALLOCATION_ISSUE_MESSAGES = {
     noActiveGuides: "No active guides are available for allocation. Admin review is required.",
@@ -40,6 +41,28 @@ const getProjectTechnologies = (technology) => (technology || "")
     .split(",")
     .map((item) => item.trim().toLowerCase())
     .filter(Boolean);
+const buildProjectCode = (projectId, createdAt) => {
+    const year = new Date(createdAt ?? Date.now()).getFullYear();
+    return `VPIMSR-${year}-${String(projectId).padStart(4, "0")}`;
+};
+const ensureProjectCode = async (project, transaction) => {
+    if (!project)
+        return project;
+    const currentCode = project.get ? project.get("projectCode") : project.projectCode;
+    if (currentCode || !project.id) {
+        return project;
+    }
+    const nextCode = buildProjectCode(project.id, project.get ? project.get("createdAt") : project.createdAt);
+    if (typeof project.set === "function" && typeof project.save === "function") {
+        project.set("projectCode", nextCode);
+        await project.save({ transaction, fields: ["projectCode"] });
+        return project;
+    }
+    return {
+        ...project,
+        projectCode: nextCode,
+    };
+};
 const getAllocationIssueCode = async (transaction) => {
     const activeGuides = await guide_model_1.Guide.findAll({
         where: { isActive: true },
@@ -68,8 +91,10 @@ const buildAllocationIssue = (code) => ({
     code,
     message: PROJECT_ALLOCATION_ISSUE_MESSAGES[code],
 });
+const getProgressDocumentUrl = (documentPath) => documentPath ? `/${documentPath.replace(/\\/g, "/")}` : null;
 const enrichProjectAllocationState = async (project, transaction) => {
-    const plainProject = typeof project.toJSON === "function" ? project.toJSON() : project;
+    const projectWithCode = await ensureProjectCode(project, transaction);
+    const plainProject = typeof projectWithCode.toJSON === "function" ? projectWithCode.toJSON() : projectWithCode;
     if (plainProject.guideId || plainProject.assignedGuide) {
         return {
             ...plainProject,
@@ -168,11 +193,11 @@ const createProjectService = async (studentId, payload) => {
         const project = await project_model_1.Project.create({
             title: payload.title,
             description: payload.description,
-            technology: payload.technology, // ✅ matches autoAssign
+            technology: payload.technology,
             studentId,
             preferredGuideId: payload.preferredGuideId,
         }, { transaction });
-        // ✅ Run auto allocation USING SAME TRANSACTION
+        await ensureProjectCode(project, transaction);
         const allocationResult = await (0, exports.autoAssignGuideToProject)(project.id, transaction);
         // ✅ Create group members
         const membersData = memberIds.map((memberId) => ({
@@ -256,6 +281,84 @@ const getMyProjectsService = async (studentId) => {
     return Promise.all(projects.map((project) => enrichProjectAllocationState(project)));
 };
 exports.getMyProjectsService = getMyProjectsService;
+const getProjectByCodeService = async (projectCode) => {
+    const normalizedCode = projectCode.trim().toUpperCase();
+    if (!normalizedCode) {
+        throw new Error("Project code is required.");
+    }
+    const project = await project_model_1.Project.findOne({
+        where: { projectCode: normalizedCode },
+        include: [
+            {
+                association: "creator",
+                attributes: ["id", "username", "given_name", "class", "division", "rollNumber"],
+            },
+            { association: "preferredGuide", attributes: ["id", "fullName", "departmentName"] },
+            { association: "assignedGuide", attributes: ["id", "fullName", "departmentName"] },
+            {
+                association: "members",
+                attributes: ["id", "username", "given_name", "class", "division", "rollNumber"],
+                through: { attributes: [] },
+            },
+            {
+                association: "progressReports",
+                attributes: [
+                    "id",
+                    "projectId",
+                    "studentId",
+                    "guideId",
+                    "phase",
+                    "title",
+                    "summary",
+                    "documentName",
+                    "documentPath",
+                    "status",
+                    "guideRemark",
+                    "reviewedAt",
+                    "createdAt",
+                    "updatedAt",
+                ],
+            },
+        ],
+        order: [[{ model: progressReport_model_1.ProgressReport, as: "progressReports" }, "phase", "ASC"]],
+    });
+    if (!project) {
+        throw new Error("Project not found for this code.");
+    }
+    const enriched = await enrichProjectAllocationState(project);
+    const progressReports = (enriched.progressReports ?? []).map((report) => ({
+        id: report.id,
+        projectId: report.projectId,
+        studentId: report.studentId,
+        guideId: report.guideId,
+        phase: report.phase,
+        title: report.title,
+        summary: report.summary,
+        documentName: report.documentName,
+        documentUrl: getProgressDocumentUrl(report.documentPath),
+        status: report.status,
+        guideRemark: report.guideRemark,
+        reviewedAt: report.reviewedAt,
+        createdAt: report.createdAt,
+        updatedAt: report.updatedAt,
+    }));
+    const phaseMap = new Map(progressReports.map((report) => [report.phase, report]));
+    const phases = Array.from({ length: 5 }, (_, index) => {
+        const phase = index + 1;
+        const report = phaseMap.get(phase) ?? null;
+        return {
+            phase,
+            report,
+            status: report?.status ?? "not_started",
+        };
+    });
+    return {
+        ...enriched,
+        progressReports,
+        phases,
+    };
+};
+exports.getProjectByCodeService = getProjectByCodeService;
 const getAdminOverviewService = async () => {
     const projects = await project_model_1.Project.findAll({
         include: [
@@ -324,7 +427,55 @@ const getAdminOverviewService = async () => {
         isAssigned: (projectsByStudentId.get(student.id) ?? 0) > 0,
     }));
     const projectsWithAllocationState = await Promise.all(projects.map((project) => enrichProjectAllocationState(project)));
-    const allocationAlerts = projectsWithAllocationState
+    const progressReports = await progressReport_model_1.ProgressReport.findAll({
+        attributes: [
+            "id",
+            "projectId",
+            "phase",
+            "status",
+            "documentName",
+            "documentPath",
+            "createdAt",
+        ],
+        order: [
+            ["projectId", "ASC"],
+            ["phase", "ASC"],
+        ],
+    });
+    const reportsByProjectId = new Map();
+    for (const report of progressReports) {
+        const reports = reportsByProjectId.get(report.projectId) ?? [];
+        reports.push(report);
+        reportsByProjectId.set(report.projectId, reports);
+    }
+    const projectsWithProgressState = projectsWithAllocationState.map((project) => {
+        const reports = reportsByProjectId.get(project.id) ?? [];
+        const completedPhaseCount = reports.filter((report) => report.status === "completed").length;
+        const latestSubmittedPhase = reports.length
+            ? Math.max(...reports.map((report) => report.phase))
+            : 0;
+        const finalCompletedReport = reports.find((report) => report.phase === 5 && report.status === "completed");
+        return {
+            ...project,
+            progressStatus: {
+                completedPhaseCount,
+                totalPhases: 5,
+                latestSubmittedPhase,
+                hasAnySubmission: reports.length > 0,
+                isFullyCompleted: completedPhaseCount === 5,
+                finalReport: finalCompletedReport
+                    ? {
+                        id: finalCompletedReport.id,
+                        phase: finalCompletedReport.phase,
+                        documentName: finalCompletedReport.documentName,
+                        documentUrl: getProgressDocumentUrl(finalCompletedReport.documentPath),
+                        createdAt: finalCompletedReport.createdAt,
+                    }
+                    : null,
+            },
+        };
+    });
+    const allocationAlerts = projectsWithProgressState
         .filter((project) => project.allocationIssue)
         .map((project) => ({
         projectId: project.id,
@@ -340,13 +491,14 @@ const getAdminOverviewService = async () => {
     }));
     return {
         summary: {
-            totalProjects: projectsWithAllocationState.length,
-            allocatedProjects: projectsWithAllocationState.filter((project) => Boolean(project.guideId)).length,
-            unallocatedProjects: projectsWithAllocationState.filter((project) => !project.guideId).length,
+            totalProjects: projectsWithProgressState.length,
+            allocatedProjects: projectsWithProgressState.filter((project) => Boolean(project.guideId)).length,
+            unallocatedProjects: projectsWithProgressState.filter((project) => !project.guideId).length,
+            activeGuides: guideActivity.filter((guide) => guide.isActive).length,
             totalGuideActivities: guideActivity.filter((guide) => guide.assignedProjects > 0).length,
             totalStudentActivities: studentActivity.filter((student) => student.projectCount > 0).length,
         },
-        projects: projectsWithAllocationState,
+        projects: projectsWithProgressState,
         guideActivity,
         studentActivity,
         allocationAlerts,
@@ -506,3 +658,20 @@ const autoAssignGuideToProject = async (projectId, transaction) => {
     };
 };
 exports.autoAssignGuideToProject = autoAssignGuideToProject;
+const populateMissingProjectCodesService = async () => {
+    const projectsWithoutCodes = await project_model_1.Project.findAll({
+        where: { projectCode: null },
+    });
+    const results = [];
+    for (const project of projectsWithoutCodes) {
+        const code = buildProjectCode(project.id, project.createdAt);
+        project.projectCode = code;
+        await project.save();
+        results.push({ id: project.id, projectCode: code });
+    }
+    return {
+        updatedCount: results.length,
+        projects: results,
+    };
+};
+exports.populateMissingProjectCodesService = populateMissingProjectCodesService;
