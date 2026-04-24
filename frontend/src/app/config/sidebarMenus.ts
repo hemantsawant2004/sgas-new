@@ -16,16 +16,17 @@ import {
 
 export const navItemAdmin = [
   { label: "Dashboard", to: "/admin/dashboard", icon: FiHome },
-  { label: "Projects", to: "/admin/projects", icon: FiClipboard },
-  { label: "Track Project", to: "/track-project", icon: FiSearch },
+  { label: "Guides", to: "/admin-guides", icon: FiUser },
+  { label: "Students", to: "/admin/students", icon: FiUsers },
   { label: "Guide Activity", to: "/admin/guide-activity", icon: FiActivity },
   { label: "Student Activity", to: "/admin/student-activity", icon: FiBarChart2 },
+  { label: "Projects", to: "/admin/projects", icon: FiClipboard },
   {
     label: "Reports",
     to: "/admin/reports",
     icon: FiPieChart,
     children: [
-            { label: "Guide-wise Allocation", to: "/admin/reports/guide-wise-allocation", icon: FiChevronRight },
+      { label: "Guide-wise Allocation", to: "/admin/reports/guide-wise-allocation", icon: FiChevronRight },
       // { label: "Guide Allocation", to: "/admin/reports/guide-allocation", icon: FiChevronRight },
       { label: "Guide Workload", to: "/admin/reports/guide-workload-capacity", icon: FiChevronRight },
       { label: "Project Phase", to: "/admin/reports/project-phase-status", icon: FiChevronRight },
@@ -34,8 +35,7 @@ export const navItemAdmin = [
       { label: "Manual Allocation", to: "/admin/reports/manual-allocation-by-guide", icon: FiChevronRight },
     ],
   },
-  { label: "Guides", to: "/admin-guides", icon: FiUser },
-  { label: "Students", to: "/admin/students", icon: FiUsers },
+  { label: "Track Project", to: "/track-project", icon: FiSearch },
 ];
 
 

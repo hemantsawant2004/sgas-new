@@ -38,6 +38,7 @@ export interface StudentProgressReportOverview {
   } | null;
   phases: ProgressPhase[];
   nextPhase: number | null;
+  isCompleted: boolean;
 }
 
 export interface GuideProgressReportProject {
@@ -50,6 +51,7 @@ export interface GuideProgressReportProject {
   } | null;
   phases: ProgressPhase[];
   pendingReviewCount: number;
+  isCompleted: boolean;
 }
 
 export interface CreateProgressReportPayload {

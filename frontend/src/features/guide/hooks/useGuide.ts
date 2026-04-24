@@ -28,6 +28,7 @@ export const useCreateGuideProfile = (username?: string) => {
       // alert(`Congrats {user?.username} Your Profile is created`)
       // confirm(`Congratulations ${User.username})`);
       queryClient.invalidateQueries({ queryKey: getGuideProfileQueryKey(username) });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
       navigate("/guide/createprofile");
     },
   });
@@ -49,6 +50,7 @@ export const useUpdateGuideProfile = (username?: string) => {
     mutationFn: (data: CreateGuideProfileDto) => updateMyGuideProfile(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: getGuideProfileQueryKey(username) });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 };

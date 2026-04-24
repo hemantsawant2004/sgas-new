@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAdminOverview } from "../hooks/useAdminOverview";
+import StatOverviewCard from "../../../Components/StatOverviewCard";
 
 export default function AdminStudentActivityPage() {
   const { data, isLoading, isError } = useAdminOverview();
@@ -40,11 +41,23 @@ export default function AdminStudentActivityPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Students with projects" value={data.summary.totalStudentActivities} />
-        <StatCard label="Total students" value={data.studentActivity.length} />
-        <StatCard
+        <StatOverviewCard
+          label="Students with projects"
+          value={data.summary.totalStudentActivities}
+          description="students currently active in projects"
+          accent="bg-sky-400"
+        />
+        <StatOverviewCard
+          label="Total students"
+          value={data.studentActivity.length}
+          description="student records currently available"
+          accent="bg-emerald-400"
+        />
+        <StatOverviewCard
           label="Total student project links"
           value={data.studentActivity.reduce((sum, student) => sum + student.projectCount, 0)}
+          description="combined project participation count"
+          accent="bg-pink-400"
         />
       </div>
 
@@ -101,11 +114,3 @@ export default function AdminStudentActivityPage() {
   );
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">{value}</p>
-    </div>
-  );
-}

@@ -108,6 +108,18 @@ export default function GuideProgressReportsPage() {
         </div>
       </div>
 
+      {project.isCompleted ? (
+        <div className="rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 px-6 py-5 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
+          <p className="text-xs uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-300">
+            Project Completed
+          </p>
+          <h2 className="mt-2 text-2xl font-semibold">Congrats! This project is completed.</h2>
+          <p className="mt-2 text-sm">
+            All phases are completed, so no further progress report submissions are allowed for this project.
+          </p>
+        </div>
+      ) : null}
+
       {localError ? (
         <div className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-200">
           {localError}

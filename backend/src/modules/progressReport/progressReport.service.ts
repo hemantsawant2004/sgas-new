@@ -11,6 +11,10 @@ import {
   getPdfBufferFromDataUrl,
   ReviewProgressReportDto,
 } from "./progressReport.dto";
+import {
+  createNotificationsForUsers,
+  resolveGuideNotificationUserIds,
+} from "../notifications/notification.service";
 
 const MAX_PHASE = 5;
 const UPLOAD_ROOT = path.resolve(process.cwd(), "uploads", "progress-reports");
@@ -34,6 +38,15 @@ const removeFileIfExists = async (filePath: string) => {
 
 const getReportDocumentUrl = (documentPath: string) =>
   `/${documentPath.replace(/\\/g, "/")}`;
+
+const getProjectStudentUserIds = async (projectId: number, creatorId: number) => {
+  const members = await ProjectMember.findAll({
+    where: { projectId },
+    attributes: ["studentId"],
+  });
+
+  return [...new Set([creatorId, ...members.map((member) => member.studentId)])];
+};
 
 const getStudentProject = async (studentId: number, projectId?: number) => {
   const ownedProject = await Project.findOne({
@@ -128,6 +141,9 @@ const getNextPhase = (phases: ReturnType<typeof buildPhaseState>) => {
   return pendingPhase?.phase ?? null;
 };
 
+const isProjectFullyCompleted = (phases: ReturnType<typeof buildPhaseState>) =>
+  phases.every((phase) => phase.report?.status === "completed");
+
 export const getStudentProgressReportsService = async (authUser: AuthUser) => {
   const project = await getStudentProject(authUser.id);
 
@@ -145,6 +161,7 @@ export const getStudentProgressReportsService = async (authUser: AuthUser) => {
   });
 
   const phases = buildPhaseState(reports);
+  const isCompleted = isProjectFullyCompleted(phases);
 
   return {
     project: {
@@ -159,7 +176,8 @@ export const getStudentProgressReportsService = async (authUser: AuthUser) => {
         : null,
     },
     phases,
-    nextPhase: getNextPhase(phases),
+    nextPhase: isCompleted ? null : getNextPhase(phases),
+    isCompleted,
   };
 };
 
@@ -183,6 +201,12 @@ export const createProgressReportService = async (
     where: { projectId: project.id },
     order: [["phase", "ASC"]],
   });
+
+  const phaseState = buildPhaseState(existingReports);
+
+  if (isProjectFullyCompleted(phaseState)) {
+    throw new Error("This project is already completed. No more progress reports can be submitted.");
+  }
 
   const existingSamePhase = existingReports.find(
     (report) => report.phase === payload.phase
@@ -208,7 +232,7 @@ export const createProgressReportService = async (
 
   const pdfBuffer = getPdfBufferFromDataUrl(payload.documentData);
   const assignedGuide = await Guide.findByPk(guideId, {
-    attributes: ["id", "fullName"],
+    attributes: ["id", "fullName", "userId", "username"],
   });
 
   if (!assignedGuide) {
@@ -251,6 +275,19 @@ export const createProgressReportService = async (
     });
   }
 
+  const guideRecipientIds = await resolveGuideNotificationUserIds([
+    {
+      userId: (assignedGuide as any).userId,
+      username: (assignedGuide as any).username,
+    },
+  ]);
+
+  await createNotificationsForUsers(guideRecipientIds, {
+    category: "progress_report_submitted",
+    title: "Progress report received",
+    message: `Phase ${payload.phase} report for "${(project as any).title}" is ready for your review.`,
+  });
+
   return {
     ...toProgressReportResponse(report),
     guide: {
@@ -292,6 +329,7 @@ export const getGuideProgressReportsService = async (authUser: AuthUser) => {
   return projects.map((project: any) => {
     const projectReports = reports.filter((report) => report.projectId === project.id);
     const phases = buildPhaseState(projectReports);
+    const isCompleted = isProjectFullyCompleted(phases);
 
     return {
       id: project.id,
@@ -307,6 +345,7 @@ export const getGuideProgressReportsService = async (authUser: AuthUser) => {
       pendingReviewCount: projectReports.filter(
         (report) => report.status === "pending"
       ).length,
+      isCompleted,
     };
   });
 };
@@ -345,6 +384,41 @@ export const reviewProgressReportService = async (
   report.guideRemark = payload.remark;
   report.reviewedAt = new Date();
   await report.save();
+
+  const project = await Project.findByPk(report.projectId, {
+    attributes: ["id", "title", "studentId"],
+  });
+
+  if (!project) {
+    throw new Error("Project not found for this progress report.");
+  }
+
+  const studentUserIds = await getProjectStudentUserIds(
+    project.id,
+    (project as any).studentId as number
+  );
+
+  if (payload.remark?.trim()) {
+    await createNotificationsForUsers(studentUserIds, {
+      category: "progress_report_reviewed",
+      title: "Guide remark received",
+      message: `Your guide reviewed phase ${report.phase} for "${(project as any).title}" and added a remark.`,
+    });
+  }
+
+  if (payload.status === "completed" && report.phase === MAX_PHASE) {
+    await createNotificationsForUsers([authUser.id], {
+      category: "project_completed",
+      title: "A project is completed",
+      message: `"${(project as any).title}" has completed all progress report phases.`,
+    });
+
+    await createNotificationsForUsers(studentUserIds, {
+      category: "project_completed",
+      title: "Your project is completed",
+      message: `"${(project as any).title}" has been marked as completed.`,
+    });
+  }
 
   return toProgressReportResponse(report);
 };

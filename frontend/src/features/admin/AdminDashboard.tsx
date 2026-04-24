@@ -1,4 +1,5 @@
 import { useAdminOverview } from "./hooks/useAdminOverview";
+import StatOverviewCard from "../../Components/StatOverviewCard";
 
 export default function AdminDashboard() {
   const { data, isLoading, isError } = useAdminOverview();
@@ -20,11 +21,36 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-5">
-        <DashboardCard label="Total projects" value={data.summary.totalProjects} />
-        <DashboardCard label="Allocated" value={data.summary.allocatedProjects} />
-        <DashboardCard label="Unallocated" value={data.summary.unallocatedProjects} />
-        <DashboardCard label="Active guides" value={data.summary.activeGuides} />
-        <DashboardCard label="Active students" value={data.summary.totalStudentActivities} />
+        <StatOverviewCard
+          label="Total projects"
+          value={data.summary.totalProjects}
+          description="projects in the system"
+          accent="bg-sky-400"
+        />
+        <StatOverviewCard
+          label="Allocated"
+          value={data.summary.allocatedProjects}
+          description="already matched with guides"
+          accent="bg-emerald-400"
+        />
+        <StatOverviewCard
+          label="Unallocated"
+          value={data.summary.unallocatedProjects}
+          description="still waiting on guide assignment"
+          accent="bg-amber-400"
+        />
+        <StatOverviewCard
+          label="Active guides"
+          value={data.summary.activeGuides}
+          description="guides currently available"
+          accent="bg-violet-400"
+        />
+        <StatOverviewCard
+          label="Active students"
+          value={data.summary.totalStudentActivities}
+          description="students currently tied to projects"
+          accent="bg-pink-400"
+        />
       </div>
 
       {data.allocationAlerts.length ? (
@@ -53,14 +79,5 @@ export default function AdminDashboard() {
         />
       </div> */}
     </section>
-  );
-}
-
-function DashboardCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">{value}</p>
-    </div>
   );
 }

@@ -5,6 +5,7 @@ import {
 } from "../hooks/useAdminOverview";
 import { getAbsoluteUploadUrl } from "../../progressReports/services/progressReports.service";
 import { FaTrash } from "react-icons/fa";
+import StatOverviewCard from "../../../Components/StatOverviewCard";
 
 export default function AdminProjectActivityPage() {
   const { data, isLoading, isError } = useAdminOverview();
@@ -52,9 +53,24 @@ export default function AdminProjectActivityPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Total projects" value={data.summary.totalProjects} />
-        <StatCard label="Allocated" value={data.summary.allocatedProjects} />
-        <StatCard label="Unallocated" value={data.summary.unallocatedProjects} />
+        <StatOverviewCard
+          label="Total projects"
+          value={data.summary.totalProjects}
+          description="projects in the system"
+          accent="bg-sky-400"
+        />
+        <StatOverviewCard
+          label="Allocated"
+          value={data.summary.allocatedProjects}
+          description="already matched with guides"
+          accent="bg-emerald-400"
+        />
+        <StatOverviewCard
+          label="Unallocated"
+          value={data.summary.unallocatedProjects}
+          description="still waiting on guide assignment"
+          accent="bg-amber-400"
+        />
       </div>
 
       {data.allocationAlerts.length ? (
@@ -171,7 +187,7 @@ export default function AdminProjectActivityPage() {
                         href={getAbsoluteUploadUrl(progressStatus.finalReport.documentUrl)}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex rounded-2xl border border-blue-200 px-4 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                        className="py-2 text-xs font-medium text-blue-600 transition dark:text-green-500"
                       >
                         {progressStatus.finalReport.documentName}
                       </a>
@@ -243,11 +259,3 @@ export default function AdminProjectActivityPage() {
   );
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">{value}</p>
-    </div>
-  );
-}

@@ -1,9 +1,10 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { logoutApi } from '../../features/auth/services/authService';
 import { useAppDispatch, useAppSelector } from '../hooks';
 import { useNavigate } from 'react-router-dom';
 import { toggleMode } from '../../features/theme/themeSlice';
 import { logout } from '../../features/auth/authSlice';
+import NotificationsMenu from './NotificationsMenu';
 
 interface HeaderProps {
   userMenuOpen: boolean
@@ -24,7 +25,9 @@ function Header({
 }: HeaderProps) {
   const theme = useAppSelector((s) => s.theme.mode);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const notificationsRef = useRef<HTMLDivElement | null>(null);
   const user = useAppSelector((s) => s.auth.user);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -40,6 +43,23 @@ function Header({
   };
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
+
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setUserMenuOpen(false);
+      }
+
+      if (notificationsRef.current && !notificationsRef.current.contains(target)) {
+        setNotificationsOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [setUserMenuOpen]);
 
   return (
     <>
@@ -95,6 +115,13 @@ dark:bg-slate-900/70">
 
   {/* RIGHT SECTION */}
   <div className="flex items-center gap-4">
+
+    <div ref={notificationsRef}>
+      <NotificationsMenu
+        open={notificationsOpen}
+        onToggle={() => setNotificationsOpen((prev) => !prev)}
+      />
+    </div>
 
     {/* Theme Toggle */}
     <button

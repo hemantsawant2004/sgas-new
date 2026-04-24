@@ -24,6 +24,7 @@ export function useManualProjectGuideAssignment() {
       queryClient.invalidateQueries({ queryKey: ["guides"] });
       queryClient.invalidateQueries({ queryKey: ["guide-projects"] });
       queryClient.invalidateQueries({ queryKey: ["student-projects"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }

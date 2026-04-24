@@ -1,4 +1,5 @@
 import { useGuideProjects } from "../projects/hooks/useProjects";
+import StatOverviewCard from "../../Components/StatOverviewCard";
 
 export default function GuideDashboard() {
   const { data: projects = [] } = useGuideProjects();
@@ -14,18 +15,15 @@ export default function GuideDashboard() {
 
       <div className="grid gap-4 md:grid-cols-3">
         {/* <Card label="Profile status" value={profile ? "Created" : "Pending"} /> */}
-        <Card label="Allocated projects" value={String(projects.length)} />
+        <StatOverviewCard
+          label="Allocated projects"
+          value={projects.length}
+          description="projects currently assigned to you"
+          accent="bg-sky-400"
+          valueClassName="text-3xl"
+        />
         {/* <Card label="Department" value={profile?.departmentName || "-"} /> */}
       </div>
     </section>
-  );
-}
-
-function Card({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{value}</p>
-    </div>
   );
 }

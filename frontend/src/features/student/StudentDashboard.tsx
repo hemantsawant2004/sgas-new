@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStudentGuides } from "./hooks/useStudentGuides";
 import { useMyProjects } from "../projects/hooks/useProjects";
+import StatOverviewCard from "../../Components/StatOverviewCard";
 
 export default function StudentDashboard() {
   const { data: guides = [] } = useStudentGuides();
@@ -50,22 +51,28 @@ export default function StudentDashboard() {
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card label="Available guides" value={String(guides.length)} />
-        <Card label="Submitted projects" value={String(projects.length)} />
-        <Card
+        <StatOverviewCard
+          label="Available guides"
+          value={guides.length}
+          description="guides available for project preference"
+          accent="bg-sky-400"
+          valueClassName="text-3xl"
+        />
+        <StatOverviewCard
+          label="Submitted projects"
+          value={projects.length}
+          description="projects already submitted by you"
+          accent="bg-emerald-400"
+          valueClassName="text-3xl"
+        />
+        <StatOverviewCard
           label="Next action"
           value={projects.length ? "Review allocation" : "Submit project"}
+          description="your current best next step"
+          accent="bg-amber-400"
+          valueClassName="text-2xl"
         />
       </div>
     </section>
-  );
-}
-
-function Card({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{value}</p>
-    </div>
   );
 }

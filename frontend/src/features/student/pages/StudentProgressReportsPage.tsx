@@ -35,6 +35,7 @@ export default function StudentProgressReportsPage() {
   const completedPhases = data.phases.filter(
     (phase) => phase.report?.status === "completed"
   );
+  const isProjectCompleted = data.isCompleted;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -146,7 +147,7 @@ export default function StudentProgressReportsPage() {
         </div>
       </div>
 
-      {project && project.assignedGuide && nextPhase ? (
+      {project && project.assignedGuide && nextPhase && !isProjectCompleted ? (
         <form
           onSubmit={handleSubmit}
           className="grid gap-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
@@ -267,9 +268,15 @@ export default function StudentProgressReportsPage() {
         </form>
       ) : null}
 
-      {project && !nextPhase ? (
-        <div className="rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
-          All 5 phases have been completed.
+      {project && isProjectCompleted ? (
+        <div className="rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 px-6 py-5 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
+          <p className="text-xs uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-300">
+            Project Completed
+          </p>
+          <h2 className="mt-2 text-2xl font-semibold">Congrats! This project is completed.</h2>
+          <p className="mt-2 text-sm">
+            All 5 phases have been approved by your guide, so no further progress reports can be submitted.
+          </p>
         </div>
       ) : null}
 

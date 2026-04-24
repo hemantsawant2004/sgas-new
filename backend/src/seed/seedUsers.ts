@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 
 async function seedUsers() {
   await sequelize.authenticate();
-  await sequelize.sync({ alter: true });
+  await sequelize.sync();
 
   const adminPassword = process.env.SEED_ADMIN_PASS || "123456";
   const guidePassword = process.env.SEED_GUIDE_PASS || "123456";

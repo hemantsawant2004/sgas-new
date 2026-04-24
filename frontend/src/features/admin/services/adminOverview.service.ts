@@ -74,7 +74,7 @@ export interface TrackedProjectPhase {
   report: TrackedProgressReport | null;
 }
 
-export interface TrackedProject extends Project {
+export interface TrackedProject extends Omit<Project, "progressReports"> {
   allocationIssue?: {
     code: string;
     message: string;

@@ -31,6 +31,7 @@ export function useSubmitProject() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["student-projects"] });
       queryClient.invalidateQueries({ queryKey: ["guide-projects"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }

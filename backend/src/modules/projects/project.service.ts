@@ -8,6 +8,11 @@ import { sequelize } from "../../config/database";
 import { Transaction } from "sequelize";
 import { AuthUser } from "../../types/express";
 import { ProgressReport } from "../progressReport/progressReport.model";
+import {
+  createNotificationsForRole,
+  createNotificationsForUsers,
+  resolveGuideNotificationUserIds,
+} from "../notifications/notification.service";
 
 const NORMALIZE_CLASS_DIVISION = true;
 const PROJECT_ALLOCATION_ISSUE_MESSAGES = {
@@ -119,6 +124,20 @@ const buildAllocationIssue = (
 
 const getProgressDocumentUrl = (documentPath: string | null | undefined) =>
   documentPath ? `/${documentPath.replace(/\\/g, "/")}` : null;
+
+const getProjectParticipantStudentIds = async (
+  projectId: number,
+  creatorId: number,
+  transaction?: Transaction
+) => {
+  const members = await ProjectMember.findAll({
+    where: { projectId },
+    attributes: ["studentId"],
+    transaction,
+  });
+
+  return [...new Set([creatorId, ...members.map((member) => member.studentId)])];
+};
 
 const enrichProjectAllocationState = async (
   project: any,
@@ -275,7 +294,6 @@ export const createProjectService = async (
 
     await ensureProjectCode(project, transaction);
 
-    const allocationResult = await autoAssignGuideToProject(project.id, transaction);
 
     // ✅ Create group members
     const membersData = memberIds.map((memberId) => ({
@@ -284,6 +302,7 @@ export const createProjectService = async (
     }));
 
     await ProjectMember.bulkCreate(membersData, { transaction });
+    const allocationResult = await autoAssignGuideToProject(project.id, transaction);
 
     const createdProject = await Project.findByPk(project.id, {
       transaction,
@@ -301,7 +320,27 @@ export const createProjectService = async (
 
     const projectWithRelations = createdProject ?? project;
 
+    await createNotificationsForRole(
+      "admin",
+      {
+        category: "project_created",
+        title: "New project added",
+        message: `"${payload.title}" was submitted and is now available for admin tracking.`,
+      },
+      transaction
+    );
+
     if (allocationResult.allocationIssue) {
+      await createNotificationsForRole(
+        "admin",
+        {
+          category: "admin_review_required",
+          title: "Project waiting for admin review",
+          message: `"${payload.title}" could not be allocated automatically and needs admin review.`,
+        },
+        transaction
+      );
+
       return enrichProjectAllocationState(projectWithRelations, transaction);
     }
 
@@ -719,6 +758,45 @@ export const manuallyAssignGuideToProjectService = async (
       ],
     });
 
+    const projectCreatorId = (project as any).studentId as number;
+    const studentUserIds = await getProjectParticipantStudentIds(
+      project.id,
+      projectCreatorId,
+      transaction
+    );
+    const guideName = (guide as any).fullName || "the assigned guide";
+    const projectTitle = (project as any).title || `Project #${project.id}`;
+
+    const guideRecipientIds = await resolveGuideNotificationUserIds(
+      [
+        {
+          userId: (guide as any).userId,
+          username: (guide as any).username,
+        },
+      ],
+      transaction
+    );
+
+    await createNotificationsForUsers(
+      guideRecipientIds,
+      {
+        category: "guide_assigned",
+        title: "You are allocated to a project",
+        message: `You were assigned to "${projectTitle}".`,
+      },
+      transaction
+    );
+
+    await createNotificationsForUsers(
+      studentUserIds,
+      {
+        category: "guide_assigned",
+        title: "You are allocated to a guide",
+        message: `${guideName} has been assigned to "${projectTitle}".`,
+      },
+      transaction
+    );
+
     return enrichProjectAllocationState(updatedProject ?? project, transaction);
   });
 };
@@ -828,6 +906,46 @@ export const autoAssignGuideToProject = async (
   // 5. Assign guide to project
   (project as any).guideId = best.id;   // ✅ make sure you have guideId column in projects table
   await project.save({ transaction });
+
+  const guideRecord = best as any;
+  const creatorId = (project as any).studentId as number;
+  const participantStudentIds = await getProjectParticipantStudentIds(
+    project.id,
+    creatorId,
+    transaction
+  );
+  const projectTitle = (project as any).title || `Project #${project.id}`;
+  const guideName = guideRecord.fullName || "the assigned guide";
+
+  const guideRecipientIds = await resolveGuideNotificationUserIds(
+    [
+      {
+        userId: guideRecord.userId,
+        username: guideRecord.username,
+      },
+    ],
+    transaction
+  );
+
+  await createNotificationsForUsers(
+    guideRecipientIds,
+    {
+      category: "guide_assigned",
+      title: "You are allocated to a project",
+      message: `You were assigned to "${projectTitle}".`,
+    },
+    transaction
+  );
+
+  await createNotificationsForUsers(
+    participantStudentIds,
+    {
+      category: "guide_assigned",
+      title: "You are allocated to a guide",
+      message: `${guideName} has been assigned to "${projectTitle}".`,
+    },
+    transaction
+  );
 
   return {
     project,

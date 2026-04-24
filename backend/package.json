@@ -3,10 +3,10 @@
   "private": true,
   "version": "0.0.0",
   "scripts": {
-    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "dev": "ts-node-dev --prefer-ts-exts --respawn --transpile-only src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "seed": "ts-node-dev --transpile-only ./src/seed/seedUsers.ts"
+    "seed": "ts-node-dev --prefer-ts-exts --transpile-only ./src/seed/seedUsers.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

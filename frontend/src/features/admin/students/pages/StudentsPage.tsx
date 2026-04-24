@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useDeleteStudent, useStudents, useUpdateStudent } from "../hooks/useStudents";
 import { FaTrashAlt } from "react-icons/fa";
+import StatOverviewCard from "../../../../Components/StatOverviewCard";
 
 export default function StudentsPage() {
   const { data: students = [], isLoading, isError } = useStudents();
@@ -44,9 +45,27 @@ export default function StudentsPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Total students" value={students.length} />
-        <StatCard label="Visible results" value={filteredStudents.length} />
-        <StatCard label="Editable records" value={students.length} />
+        <StatOverviewCard
+          label="Total students"
+          value={students.length}
+          description="student records in the system"
+          accent="bg-sky-400"
+          valueClassName="text-3xl"
+        />
+        <StatOverviewCard
+          label="Visible results"
+          value={filteredStudents.length}
+          description="records matching your current search"
+          accent="bg-emerald-400"
+          valueClassName="text-3xl"
+        />
+        <StatOverviewCard
+          label="Editable records"
+          value={students.length}
+          description="students available for admin actions"
+          accent="bg-pink-400"
+          valueClassName="text-3xl"
+        />
       </div>
 
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -130,11 +149,3 @@ export default function StudentsPage() {
   );
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">{value}</p>
-    </div>
-  );
-}

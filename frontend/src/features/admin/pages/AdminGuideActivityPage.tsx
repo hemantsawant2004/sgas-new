@@ -1,4 +1,5 @@
 import { useAdminOverview } from "../hooks/useAdminOverview";
+import StatOverviewCard from "../../../Components/StatOverviewCard";
 
 export default function AdminGuideActivityPage() {
   const { data, isLoading, isError } = useAdminOverview();
@@ -21,14 +22,23 @@ export default function AdminGuideActivityPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Guides with work" value={data.summary.totalGuideActivities} />
-        <StatCard
+        <StatOverviewCard
+          label="Guides with work"
+          value={data.summary.totalGuideActivities}
+          description="guides currently carrying allocations"
+          accent="bg-sky-400"
+        />
+        <StatOverviewCard
           label="Total assigned load"
           value={data.guideActivity.reduce((sum, guide) => sum + guide.assignedProjects, 0)}
+          description="combined project load across guides"
+          accent="bg-emerald-400"
         />
-        <StatCard
+        <StatOverviewCard
           label="Remaining capacity"
           value={data.guideActivity.reduce((sum, guide) => sum + guide.remainingCapacity, 0)}
+          description="open allocation slots still available"
+          accent="bg-amber-400"
         />
       </div>
 
@@ -65,15 +75,6 @@ export default function AdminGuideActivityPage() {
         ))}
       </div>
     </section>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">{value}</p>
-    </div>
   );
 }
 

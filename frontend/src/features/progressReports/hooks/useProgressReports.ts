@@ -23,6 +23,7 @@ export function useCreateProgressReport() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["student-progress-reports"] });
       queryClient.invalidateQueries({ queryKey: ["guide-progress-reports"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
@@ -50,6 +51,7 @@ export function useReviewProgressReport() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["student-progress-reports"] });
       queryClient.invalidateQueries({ queryKey: ["guide-progress-reports"] });
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }

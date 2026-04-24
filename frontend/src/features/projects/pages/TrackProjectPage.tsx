@@ -116,7 +116,7 @@ function ProjectTrackingDetails({ project }: { project: Project }) {
           <div className="border-t border-slate-200 pt-6 dark:border-slate-700">
             <p className="text-xs uppercase tracking-[0.2em] text-slate-400 mb-4">Phase History</p>
             <div className="space-y-3">
-              {project.progressReports.map((report, idx) => (
+              {project.progressReports.map((report) => (
                 <div
                   key={report.id}
                   className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800"
@@ -173,7 +173,7 @@ export default function TrackProjectPage() {
   return (
     <section className="space-y-8">
       <div>
-        <p className="text-sm uppercase tracking-[0.3em] text-slate-400">Track</p>
+        <p className="text-sm uppercase tracking-[0.3em] text-slate-400">Track Projects</p>
         <h1 className="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">
           Track a project
         </h1>
