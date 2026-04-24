@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDeleteStudent, useStudents, useUpdateStudent } from "../hooks/useStudents";
 import { FaTrashAlt } from "react-icons/fa";
 import StatOverviewCard from "../../../../Components/StatOverviewCard";
+import TablePagination from "../../../../Components/TablePagination";
+
+const PAGE_SIZE = 5;
 
 export default function StudentsPage() {
   const { data: students = [], isLoading, isError } = useStudents();
@@ -10,6 +13,7 @@ export default function StudentsPage() {
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [username, setUsername] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const filteredStudents = useMemo(
     () =>
@@ -18,6 +22,22 @@ export default function StudentsPage() {
       ),
     [search, students]
   );
+
+  const paginatedStudents = useMemo(() => {
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    return filteredStudents.slice(startIndex, startIndex + PAGE_SIZE);
+  }, [currentPage, filteredStudents]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  useEffect(() => {
+    const totalPages = Math.max(Math.ceil(filteredStudents.length / PAGE_SIZE), 1);
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, filteredStudents.length]);
 
   if (isLoading) {
     return <div className="py-16 text-center text-slate-500">Loading students...</div>;
@@ -79,7 +99,7 @@ export default function StudentsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {filteredStudents.map((student) => {
+            {paginatedStudents.map((student) => {
               const isEditing = editingId === student.id;
 
               return (
@@ -144,6 +164,12 @@ export default function StudentsPage() {
             })}
           </tbody>
         </table>
+        <TablePagination
+          currentPage={currentPage}
+          totalItems={filteredStudents.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAdminOverview } from "../hooks/useAdminOverview";
+import TablePagination from "../../../Components/TablePagination";
 
 const REPORT_META = {
   "guide-allocation": {
@@ -757,6 +758,25 @@ function TablePanel({
   columns: TableColumn[];
   rows: TableRow[];
 }) {
+  const pageSize = 5;
+  const [currentPage, setCurrentPage] = useState(1);
+  const rowSignature = useMemo(
+    () =>
+      rows
+        .map((row) => columns.map((column) => String(row[column.key] ?? "")).join("|"))
+        .join("||"),
+    [columns, rows]
+  );
+
+  const paginatedRows = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    return rows.slice(startIndex, startIndex + pageSize);
+  }, [currentPage, rows]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [rowSignature]);
+
   return (
     <section className="rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="border-b border-slate-200 px-6 py-5 dark:border-slate-800">
@@ -774,8 +794,8 @@ function TablePanel({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {rows.length ? (
-              rows.map((row, index) => (
+            {paginatedRows.length ? (
+              paginatedRows.map((row, index) => (
                 <tr key={index}>
                   {columns.map((column) => (
                     <td key={column.key} className="px-5 py-4 text-slate-700 dark:text-slate-300">
@@ -794,6 +814,12 @@ function TablePanel({
           </tbody>
         </table>
       </div>
+      <TablePagination
+        currentPage={currentPage}
+        totalItems={rows.length}
+        pageSize={pageSize}
+        onPageChange={setCurrentPage}
+      />
     </section>
   );
 }

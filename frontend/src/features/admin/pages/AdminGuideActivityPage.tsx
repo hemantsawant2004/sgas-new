@@ -80,8 +80,8 @@ export default function AdminGuideActivityPage() {
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-950">
-      <p className="text-xs uppercase tracking-[0.2em] text-slate-400">{label}</p>
+    <div className="rounded-2xl bg-black-50 p-4 dark:bg-slate-950">
+      <p className="text-xs uppercase tracking-[0.2em] text-black">{label}</p>
       <p className="mt-2 text-xl font-semibold text-slate-900 dark:text-white">{value}</p>
     </div>
   );

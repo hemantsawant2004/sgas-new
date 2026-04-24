@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useAdminOverview,
   useDeleteProject,
@@ -6,10 +6,14 @@ import {
 import { getAbsoluteUploadUrl } from "../../progressReports/services/progressReports.service";
 import { FaTrash } from "react-icons/fa";
 import StatOverviewCard from "../../../Components/StatOverviewCard";
+import TablePagination from "../../../Components/TablePagination";
+
+const PAGE_SIZE = 5;
 
 export default function AdminProjectActivityPage() {
   const { data, isLoading, isError } = useAdminOverview();
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const { mutate: deleteProject, isPending: isDeleting } = useDeleteProject();
 
   const filteredProjects = useMemo(() => {
@@ -28,6 +32,22 @@ export default function AdminProjectActivityPage() {
         .includes(search.toLowerCase());
     });
   }, [data?.projects, search]);
+
+  const paginatedProjects = useMemo(() => {
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    return filteredProjects.slice(startIndex, startIndex + PAGE_SIZE);
+  }, [currentPage, filteredProjects]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  useEffect(() => {
+    const totalPages = Math.max(Math.ceil(filteredProjects.length / PAGE_SIZE), 1);
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, filteredProjects.length]);
 
   if (isLoading) {
     return <div className="py-16 text-center text-slate-500">Loading project activity...</div>;
@@ -116,7 +136,7 @@ export default function AdminProjectActivityPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {filteredProjects.map((project) => {
+              {paginatedProjects.map((project) => {
                 const progressStatus = (project as any).progressStatus;
 
                 return (
@@ -254,6 +274,12 @@ export default function AdminProjectActivityPage() {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          currentPage={currentPage}
+          totalItems={filteredProjects.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </section>
   );

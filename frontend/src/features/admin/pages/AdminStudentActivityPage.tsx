@@ -1,10 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAdminOverview } from "../hooks/useAdminOverview";
 import StatOverviewCard from "../../../Components/StatOverviewCard";
+import TablePagination from "../../../Components/TablePagination";
+
+const PAGE_SIZE = 5;
 
 export default function AdminStudentActivityPage() {
   const { data, isLoading, isError } = useAdminOverview();
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const filteredStudents = useMemo(() => {
     const students = data?.studentActivity ?? [];
@@ -14,6 +18,22 @@ export default function AdminStudentActivityPage() {
         .includes(search.toLowerCase())
     );
   }, [data?.studentActivity, search]);
+
+  const paginatedStudents = useMemo(() => {
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    return filteredStudents.slice(startIndex, startIndex + PAGE_SIZE);
+  }, [currentPage, filteredStudents]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  useEffect(() => {
+    const totalPages = Math.max(Math.ceil(filteredStudents.length / PAGE_SIZE), 1);
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, filteredStudents.length]);
 
   if (isLoading) {
     return <div className="py-16 text-center text-slate-500">Loading student activity...</div>;
@@ -74,7 +94,7 @@ export default function AdminStudentActivityPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-            {filteredStudents.map((student) => (
+            {paginatedStudents.map((student) => (
               <tr key={student.id}>
                 <td className="px-5 py-4">
                   <p className="font-medium text-slate-800 dark:text-white">
@@ -109,6 +129,12 @@ export default function AdminStudentActivityPage() {
             ))}
           </tbody>
         </table>
+        <TablePagination
+          currentPage={currentPage}
+          totalItems={filteredStudents.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </section>
   );

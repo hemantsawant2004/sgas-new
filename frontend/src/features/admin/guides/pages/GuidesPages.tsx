@@ -5,14 +5,18 @@ import {
   useUpdateAllGuidesMaxProjects,
   useUpdateGuideMaxProjects,
 } from "../hooks/useGuides";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAppSelector } from "../../../../app/hooks";
+import TablePagination from "../../../../Components/TablePagination";
+
+const PAGE_SIZE = 5;
 
 function GuidesPage() {
   const { data: guides = [], isLoading, isError } = useGuides();
   const [search, setSearch] = useState("");
   const [bulkLimit, setBulkLimit] = useState("");
   const [guideLimits, setGuideLimits] = useState<Record<number, string>>({});
+  const [currentPage, setCurrentPage] = useState(1);
   const user = useAppSelector((s) => s.auth.user);
 
   const { mutate: deactivateMutate } = useDeleteGuide();
@@ -24,6 +28,30 @@ function GuidesPage() {
 
   const activeGuidesCount = guides.filter((g: any) => g.isActive === true).length;
   const inactiveGuidesCount = guides.filter((g: any) => g.isActive === false).length;
+
+  const filteredGuides = useMemo(
+    () =>
+      guides.filter((guide: any) =>
+        (guide.fullName ?? guide.fullname ?? "").toLowerCase().includes(search.toLowerCase())
+      ),
+    [guides, search]
+  );
+
+  const paginatedGuides = useMemo(() => {
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    return filteredGuides.slice(startIndex, startIndex + PAGE_SIZE);
+  }, [currentPage, filteredGuides]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search]);
+
+  useEffect(() => {
+    const totalPages = Math.max(Math.ceil(filteredGuides.length / PAGE_SIZE), 1);
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, filteredGuides.length]);
 
   if (isLoading) {
     return (
@@ -43,10 +71,6 @@ function GuidesPage() {
       </div>
     );
   }
-
-  const filteredGuides = guides.filter((guide: any) =>
-    (guide.fullName ?? guide.fullname ?? "").toLowerCase().includes(search.toLowerCase())
-  );
 
   return (
     <div className="space-y-8 py-6">
@@ -127,7 +151,7 @@ function GuidesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filteredGuides.map((guide: any) => (
+              {paginatedGuides.map((guide: any) => (
                 <tr key={guide.id} className="group hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
                   {/* Guide Info */}
                   <td className="px-6 py-4">
@@ -222,6 +246,12 @@ function GuidesPage() {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          currentPage={currentPage}
+          totalItems={filteredGuides.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );
